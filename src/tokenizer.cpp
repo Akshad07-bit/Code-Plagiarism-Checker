@@ -4,6 +4,7 @@
 #include <iterator>
 #include <string>
 #include <vector>
+#include <unordered_set>
 using namespace std;
 
 vector<string> tokenize(const string& s) {
@@ -42,10 +43,32 @@ vector<string> tokenize(const string& s) {
     return t;
 }
 
+vector<string> normalize(const vector<string>& tokens) {
+    static const unordered_set<string> keep = {
+        "auto","bool","break","case","catch","char","class","const","continue",
+        "default","delete","do","double","else","enum","false","float","for",
+        "if","int","long","namespace","new","private","protected","public",
+        "return","short","signed","sizeof","static","struct","switch","template",
+        "this","throw","true","try","typedef","unsigned","using","virtual",
+        "void","while",
+        "main","std","cin","cout","endl","printf","scanf","string","vector"
+    };
+    vector<string> out;
+    for (const string& t : tokens) {
+        unsigned char c = t[0];
+        if (isdigit(c)) out.push_back("NUM");
+        else if (c == '"') out.push_back("STR");
+        else if (c == '\'') out.push_back("CHR");
+        else if ((isalpha(c) || c == '_') && !keep.count(t)) out.push_back("ID");
+        else out.push_back(t);
+    }
+    return out;
+}
+
 int main(int argc, char* argv[]) {
     if (argc < 2) { cerr << "Usage: tokenizer <file>\n"; return 1; }
     ifstream in(argv[1]);
     if (!in) { cerr << "Cannot open file\n"; return 1; }
     string code((istreambuf_iterator<char>(in)), istreambuf_iterator<char>());
-    for (const string& tok : tokenize(code)) cout << tok << '\n';
+    for (const string& tok : normalize(tokenize(code))) cout << tok << '\n';
 }
